@@ -319,10 +319,10 @@ export class Sound {
     o.stop(t + len + 0.05)
   }
 
-  stamp() {
-    this.tone({ from: 150, to: 52, gain: 0.85, decay: 0.12 })
-    this.burst({ type: 'lowpass', freq: 1300, q: 0.7, gain: 0.75, decay: 0.045 })
-    this.tone({ at: 0.05, from: midi(88), to: midi(88), gain: 0.1, decay: 0.35, wave: 'triangle' })
+  stamp(at = 0) {
+    this.tone({ at, from: 150, to: 52, gain: 0.85, decay: 0.12 })
+    this.burst({ at, type: 'lowpass', freq: 1300, q: 0.7, gain: 0.75, decay: 0.045 })
+    this.tone({ at: at + 0.05, from: midi(88), to: midi(88), gain: 0.1, decay: 0.35, wave: 'triangle' })
   }
 
   drum(step: number) {
@@ -372,8 +372,8 @@ export class Sound {
     for (let i = 0; i < 6; i++) this.tone({ at: i * 0.15, from: midi(i % 2 ? 81 : 85), to: midi(i % 2 ? 81 : 85), gain: 0.13, decay: 0.13, wave: 'triangle' })
   }
 
-  fanfare() {
-    for (const [i, n] of [69, 72, 76, 81].entries()) this.tone({ at: i * 0.055, from: midi(n), to: midi(n), gain: 0.22, decay: 0.28, wave: 'square' })
+  fanfare(at = 0) {
+    for (const [i, n] of [69, 72, 76, 81].entries()) this.tone({ at: at + i * 0.055, from: midi(n), to: midi(n), gain: 0.22, decay: 0.28, wave: 'square' })
   }
 
   whistle() {

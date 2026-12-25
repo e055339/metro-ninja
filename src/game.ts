@@ -8,6 +8,7 @@ import { OFFENDERS, type Offender, type OffenderId, type Seat, type Touch, castF
 import type { Rig } from './rig'
 import { ARRIVAL, BRAWL, PATIENCE } from './rules/config'
 import { type Patience, createPatience, stepPatience } from './rules/patience'
+import { rankFor } from './rules/rank'
 import type { Car } from './scene/car'
 import type { Fists } from './scene/fists'
 import type { Fx } from './scene/fx'
@@ -48,6 +49,8 @@ const TITLE_CAST: OffenderId[] = ['uncle', 'snacker', 'spreader', 'shaker', 'lou
 const UP_AT = 1.5
 const SHOUT = ['忍', '無', '可', '忍']
 const BEST_KEY = 'metro-ninja-best'
+/** Seconds until the rank is stamped on the result card; style.css has the same wait. */
+const RANK_LANDS = 0.85
 
 const at = new THREE.Vector3()
 const eye = new THREE.Vector3()
@@ -538,6 +541,7 @@ export class Game {
     input.setMode('off')
     fists.raise(false)
     const score = Math.round(brawl.score)
+    const standing = rankFor(score)
     const isBest = score > this.best
     if (isBest) {
       this.best = score
@@ -551,10 +555,12 @@ export class Game {
     rig.pitch = -0.12
     sound.ride(1)
     sound.chime()
+    sound.stamp(RANK_LANDS)
+    if (!standing.next) sound.fanfare(RANK_LANDS + 0.15)
     hud.whiteOut()
     hud.result(
       {
-        score, best: this.best, isBest, combo: brawl.bestCombo, seat: this.seat,
+        standing, score, best: this.best, isBest, combo: brawl.bestCombo, seat: this.seat,
         rows: brawl.fighters.map((f) => {
           const { name, crime } = OFFENDERS[f.id as OffenderId]
           return { name, crime, recorded: f.recorded, handled: f.handled }

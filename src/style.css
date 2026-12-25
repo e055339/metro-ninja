@@ -157,17 +157,28 @@ button:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
 .go:hover { filter: brightness(1.08); }
 .go:active { transform: translateY(2px); }
 .go.quiet { background: #dcd9cc; color: var(--ink); }
+.rank { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 18px; }
+.rank h2 {
+  width: max-content; margin-top: 6px; padding: 3px 12px 5px; border: 5px solid var(--rage); border-radius: 7px; color: var(--rage); font-size: 36px; rotate: -3deg;
+  animation: slam 0.2s 0.65s cubic-bezier(0.5, 0, 0.9, 0.5) backwards;
+}
+.rank h2.top { background: var(--rage); color: #fff; }
+.rank .small { margin-top: 6px; line-height: 1.5; }
 .book { list-style: none; margin-top: 14px; padding: 0; border-top: 2px solid var(--ink); }
-.book li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #cfcaba; }
+.book li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #cfcaba; }
 .book li > div { min-width: 0; }
 .book u { display: inline-grid; place-items: center; width: 21px; height: 21px; margin-left: 7px; border: 2px solid var(--rage); border-radius: 4px; color: var(--rage); font-size: 13px; font-weight: 900; text-decoration: none; vertical-align: 2px; }
 .book b { font-size: 17px; }
 .book span { display: block; font-size: 14px; line-height: 1.4; color: #4c565f; }
 .book em { flex: none; padding: 2px 7px; border: 3px solid var(--rage); border-radius: 5px; color: var(--rage); font-style: normal; font-weight: 900; font-size: 15px; rotate: -7deg; }
 .book em.missed { border-color: #8a8f94; color: #6a7076; }
-.sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .sums span { display: block; font-size: 14px; color: #4c565f; }
 .sums b { font-size: 25px; font-weight: 900; font-variant-numeric: tabular-nums; }
+/* On a short screen the list scrolls behind the buttons, which stay in reach. */
+[data-mode='result'] .choices { position: sticky; bottom: calc(-1 * var(--bottom)); flex-wrap: nowrap; margin-top: 4px; padding: 10px 0 max(10px, env(safe-area-inset-bottom)); background: var(--paper); }
+[data-mode='result'] .card { padding-bottom: 14px; }
+[data-mode='result'] .go { flex-basis: 0; padding: 0 8px; }
 [data-mode='title'] .panel { background: none; }
 [data-mode='title'] .card { margin-bottom: 2vh; }
 @media (min-aspect-ratio: 1/1) { [data-mode='title'] .card { margin: auto auto 5vh 3vw; } }
@@ -187,13 +198,17 @@ button:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
   [data-mode='title'] .card { width: min(400px, 47vw); }
   .choices { flex-wrap: nowrap; }
   .book { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; margin-top: 8px; }
-  .book li { padding: 4px 0; }
-  [data-mode='result'] .card { width: min(760px, 100%); padding-block: 10px 12px; }
-  [data-mode='result'] .card h2 { font-size: 24px; }
-  .sums { margin-top: 8px; }
+  .book li { padding: 2px 0; }
+  [data-mode='result'] .card { width: min(760px, 100%); padding-block: 8px 4px; border-top-width: 8px; }
+  [data-mode='result'] .lead { margin-top: 4px; font-size: 15px; line-height: 1.4; }
+  .rank { flex-wrap: nowrap; justify-content: flex-start; }
+  .rank > div { display: flex; align-items: center; gap: 12px; }
+  .rank h2 { margin-top: 0; padding: 0 9px 2px; border-width: 4px; font-size: 25px; }
+  .rank .small { margin-top: 0; font-size: 14px; line-height: 1.35; }
+  .sums { margin-top: 5px; }
   .sums div { display: flex; align-items: baseline; gap: 10px; }
   .sums b { font-size: 21px; }
-  [data-mode='result'] .choices { margin-top: 8px; }
+  [data-mode='result'] .choices { margin-top: 0; padding-block: 6px; }
   [data-mode='result'] .go { min-height: 44px; }
   .go { flex-basis: 0; padding: 0 8px; }
   .fight .top { left: max(14px, env(safe-area-inset-left)); translate: 0 0; width: 210px; min-width: 0; justify-items: start; }

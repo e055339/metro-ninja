@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Seat } from './offenders'
+import type { Standing } from './rules/rank'
 
 type Child = Node | string
 
@@ -25,6 +26,7 @@ export interface LedgerRow {
 }
 
 export interface Result {
+  standing: Standing
   score: number
   best: number
   isBest: boolean
@@ -385,14 +387,18 @@ export class Hud {
       ),
     ))
     const other = r.seat === 'stand' ? '換坐著' : '換站著'
+    const { name, remark, next } = r.standing
     this.show(
-      el('h2', '', '記帳本'),
-      list,
+      el('div', 'rank',
+        el('div', '', el('p', 'over', '這一班的你'), el('h2', next ? '' : 'top', name)),
+        el('p', 'small', remark, el('br'), next ? `再 ${next.short.toLocaleString('en-US')} 分就是「${next.name}」` : '沒有更高的稱號了'),
+      ),
       el('div', 'sums',
         el('div', '', el('span', '', '分數'), el('b', '', r.score.toLocaleString('en-US'))),
         el('div', '', el('span', '', '最高連擊'), el('b', '', String(r.combo))),
         el('div', '', el('span', '', r.isBest ? '新紀錄' : '最佳分數'), el('b', '', r.best.toLocaleString('en-US'))),
       ),
+      list,
       el('p', 'lead', `叮咚。你睜開眼，還是乖乖${r.seat === 'stand' ? '站著' : '坐著'}，什麼也沒發生。`),
       el('div', 'choices', button('go', '再搭一班', onAgain), button('go quiet', other, onSwitch)),
     )
