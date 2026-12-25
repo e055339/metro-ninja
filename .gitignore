@@ -1,0 +1,9 @@
+node_modules
+dist
+.vitest
+.DS_Store
+.claude
+docs/superpowers
+docs/preview/01-*
+docs/preview/02-*
+__pycache__
