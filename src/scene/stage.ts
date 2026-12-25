@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { CAR } from './layout'
+import { CAR, PLATFORM } from './layout'
 
 const AMBIENT = 0.8
 const KEY = 0.9
@@ -66,6 +66,13 @@ export class Stage {
     this.key.intensity = KEY * level
     this.scene.environmentIntensity = AMBIENT * level
     this.rage.intensity = rage * 14
+  }
+
+  /** Lets people throw shadows on the platform too, or only inside the car, where they stay sharper. */
+  setOutdoors(on: boolean) {
+    const c = this.key.shadow.camera
+    c.top = on ? PLATFORM.back + 0.3 : 2.2
+    c.updateProjectionMatrix()
   }
 
   render(frameSeconds: number) {

@@ -129,6 +129,8 @@ export class Hud {
 
   title(onStart: (seat: Seat) => void) {
     this.mode('title')
+    this.banner.classList.remove('on')
+    this.setLastKick(false)
     this.show(
       el('p', 'over', '忍一時　越想越氣'),
       el('h1', '', '捷運忍者'),
@@ -221,6 +223,22 @@ export class Hud {
     this.veil.style.opacity = '0.22'
   }
 
+  /** Pulling in: only the banner, the hint and a way to kick stay up. */
+  arrive() {
+    this.mode('arrive')
+    this.setCombo(0)
+    this.setKickReady(true)
+    this.hint.classList.remove('on')
+    this.veil.style.opacity = '0'
+  }
+
+  /** Time for the last kick, or it has been given. */
+  setLastKick(on: boolean, how = '') {
+    this.kick.classList.toggle('last', on)
+    if (on) this.tip(how, 9)
+    else this.hint.classList.remove('on')
+  }
+
   setClock(seconds: number) {
     this.clock.textContent = String(Math.ceil(seconds))
     this.clock.classList.toggle('low', seconds <= 5)
@@ -301,6 +319,8 @@ export class Hud {
       at.project(camera)
       return at.z < 1 ? { x: (at.x * 0.5 + 0.5) * w, y: (-at.y * 0.5 + 0.5) * h } : null
     }
+    const roof = ['brawl', 'arrive'].includes(document.body.dataset.mode!) ? 150 : 74
+    const taken: { x: number; y: number; half: number; tall: number }[] = []
     for (const b of [...this.live]) {
       b.left -= dt
       if (b.left <= 0) {
@@ -313,7 +333,15 @@ export class Hud {
       if (!seen) continue
       const half = b.node.offsetWidth / 2 + 10
       const x = Math.min(w - half, Math.max(half, at.x))
-      const y = Math.min(h * 0.7, Math.max(b.node.offsetHeight + (document.body.dataset.mode === 'brawl' ? 150 : 74), at.y))
+      const tall = b.node.offsetHeight
+      const top = tall + Math.min(roof, h * 0.3)
+      let y = Math.min(h * 0.7, Math.max(top, at.y))
+      // Two people close together: the later one speaks from above, or from below where there is no room.
+      for (const o of taken) {
+        if (Math.abs(o.x - x) > o.half + half - 14 || y - tall > o.y + 8 || y < o.y - o.tall - 8) continue
+        y = o.y - o.tall - 12 >= top ? o.y - o.tall - 12 : o.y + tall + 12
+      }
+      taken.push({ x, y, half, tall })
       b.node.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`
       b.node.style.setProperty('--tail', `${Math.max(-half + 26, Math.min(half - 26, at.x - x))}px`)
     }

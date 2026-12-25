@@ -26,7 +26,8 @@ export function seeded(seed: number): () => number {
   }
 }
 
-export function floorTexture() {
+/** Flecked vinyl, or with tiled set, polished stone in 60 cm squares, two across. */
+export function floorTexture(tiled = false) {
   const t = canvasTexture(512, 512, (g, w, h) => {
     const r = seeded(7)
     g.fillStyle = '#c3c6bf'
@@ -39,6 +40,41 @@ export function floorTexture() {
       g.fillRect(r() * w, r() * h, s, s * (0.5 + r()))
     }
     g.globalAlpha = 1
+    if (!tiled) return
+    for (const [x, y, shade] of [[0, 0, 0.05], [256, 256, 0.03], [256, 0, 0]] as const) {
+      g.fillStyle = `rgba(20,24,26,${shade})`
+      g.fillRect(x, y, 256, 256)
+    }
+    g.fillStyle = 'rgba(40,42,42,0.75)'
+    for (const at of [0, 256]) {
+      g.fillRect(at, 0, 2, h)
+      g.fillRect(0, at, w, 2)
+    }
+  })
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  return t
+}
+
+/** One 30 cm warning tile: five by five studs. */
+export function tactileTexture() {
+  const t = canvasTexture(256, 256, (g, w) => {
+    g.fillStyle = '#dfa51a'
+    g.fillRect(0, 0, w, w)
+    g.strokeStyle = 'rgba(70,45,0,0.5)'
+    g.strokeRect(0, 0, w, w)
+    const step = w / 5
+    for (let i = 0; i < 25; i++) {
+      const x = (i % 5 + 0.5) * step
+      const y = (Math.floor(i / 5) + 0.5) * step
+      const dome = g.createRadialGradient(x - 4, y - 4, 1, x, y, 15)
+      dome.addColorStop(0, '#ffd968')
+      dome.addColorStop(0.7, '#e0a413')
+      dome.addColorStop(1, '#8a5f05')
+      g.fillStyle = dome
+      g.beginPath()
+      g.arc(x, y, 14, 0, 7)
+      g.fill()
+    }
   })
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   return t
@@ -252,5 +288,31 @@ export class LedSign {
 
   update(dt: number) {
     this.texture.offset.x = (this.texture.offset.x + dt * 0.12) % 1
+  }
+}
+
+/** The big plate on the platform wall: this station, and the ones on either side of it. */
+export class NamePlate {
+  readonly texture = canvasTexture(1024, 320, () => {})
+
+  set(station: string) {
+    const canvas = this.texture.image as HTMLCanvasElement
+    const g = canvas.getContext('2d')!
+    const { width: w, height: h } = canvas
+    const n = STATIONS.indexOf(station)
+    g.fillStyle = '#f7f8f8'
+    g.fillRect(0, 0, w, h)
+    g.fillStyle = '#0a59ae'
+    g.fillRect(0, h - 84, w, 84)
+    g.textAlign = 'center'
+    g.textBaseline = 'alphabetic'
+    g.fillStyle = '#141c24'
+    fitText(g, station, w / 2, 176, 860, 148, 900)
+    g.fillStyle = '#fff'
+    g.textAlign = 'left'
+    if (n > 0) fitText(g, `← ${STATIONS[n - 1]}`, 36, h - 26, 440, 44, 700)
+    g.textAlign = 'right'
+    if (n < STATIONS.length - 1) fitText(g, `${STATIONS[n + 1]} →`, w - 36, h - 26, 440, 44, 700)
+    this.texture.needsUpdate = true
   }
 }

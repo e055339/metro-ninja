@@ -11,6 +11,7 @@ const euler = new THREE.Euler()
 const GRIP: Partial<Record<PoseName, number>> = {
   brace: 1, taunt: 0.6, strap: 1.05, phone: 0.75, run: 0.8, beg: 0.05, cower: 0.15,
   watch: 0.6, text: 0.7, call: 0.7, bag: 0.6, eat: 0.75, straps: 1, lean: 0.7, crossed: 0.7, spread: 0.2,
+  shove: 0.1, mock: 0.05,
 }
 const ROLL: Partial<Record<PoseName, number>> = { sit: 1.45, doze: 0.9, feetUp: 0.7, spread: 1.45 }
 
@@ -101,6 +102,12 @@ export class Person {
     this.turn.roll.speed += roll
   }
 
+  /** Moves with the platform under them. */
+  drift(dz: number) {
+    this.z += dz
+    this.body.drift(dz)
+  }
+
   /** seconds is how long he stays down once thrown. */
   throw(vx: number, vy: number, vz: number, seconds: number) {
     this.body.launch(vx, vy, vz)
@@ -119,7 +126,7 @@ export class Person {
       if (!this.body.stick) this.limpFor -= dt
       if (this.limpFor <= 0) {
         this.limpFor = null
-        this.x = THREE.MathUtils.clamp(this.x, -0.72, 0.72)
+        if (!this.body.exit) this.x = THREE.MathUtils.clamp(this.x, -0.72, 0.72)
       }
     } else if (this.body.muscle < 1) {
       this.body.muscle = Math.min(1, Math.max(0.12, this.body.muscle) + dt * 1.9)

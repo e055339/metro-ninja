@@ -12,7 +12,7 @@ export type OffenderId = 'uncle' | 'loud' | 'caller' | 'snacker' | 'backpack' | 
 export type Seat = 'stand' | 'sit'
 /** What reaches the player's own body. */
 export type Touch = 'pack' | 'hand'
-type LineKind = 'act' | 'idle' | 'recorded' | 'taunt' | 'brace' | 'flee' | 'cower' | 'beg' | 'hurt' | 'revive'
+type LineKind = 'act' | 'idle' | 'recorded' | 'taunt' | 'brace' | 'flee' | 'cower' | 'beg' | 'hurt' | 'revive' | 'sendoff'
 type Holding = 'face' | 'ear' | 'upright'
 
 interface Look {
@@ -60,6 +60,7 @@ export const OFFENDERS: Record<OffenderId, Spec> = {
       beg: ['對不起啦，我馬上穿', '我回去叫我太太罵我'],
       hurt: ['哎唷！', '啊我的腰！', '等等等等！', '我的假牙！'],
       revive: ['我⋯我還沒輸', '再來啊！'],
+      sendoff: ['我的拖鞋還在車上！', '我還沒坐夠啦！'],
     },
   },
   loud: {
@@ -77,6 +78,7 @@ export const OFFENDERS: Record<OffenderId, Spec> = {
       beg: ['我去買耳機，現在就買', '影片我刪掉好不好'],
       hurt: ['唉唷喂呀！', '我的頭髮！', '輕一點啦！', '不好笑了！'],
       revive: ['音量⋯調大！', '還沒播完呢！'],
+      sendoff: ['我影片還沒看完！', '你給我記住喔喔喔！'],
     },
   },
   caller: {
@@ -94,6 +96,7 @@ export const OFFENDERS: Record<OffenderId, Spec> = {
       beg: ['我改傳訊息，用打字的', '合約我撕掉，拜託'],
       hurt: ['喂！喂！', '我的業績！', '訊號⋯斷了⋯', '西裝很貴！'],
       revive: ['喂？我還在線上！', '再給我一次機會！'],
+      sendoff: ['喂？我先下車一下！', '我的幾百萬啊啊！'],
     },
   },
   snacker: {
@@ -111,6 +114,7 @@ export const OFFENDERS: Record<OffenderId, Spec> = {
       beg: ['我以後只在月台外面吃', '魷魚也給你'],
       hurt: ['噗！', '我的甜不辣！', '要吐了要吐了', '蒜頭跑到鼻子了！'],
       revive: ['我⋯補充熱量了', '還有一塊沒吃完！'],
+      sendoff: ['我的鹽酥雞！', '九層塔還沒吃到！'],
     },
   },
   backpack: {
@@ -127,6 +131,7 @@ export const OFFENDERS: Record<OffenderId, Spec> = {
       beg: ['考卷不要跟我媽講', '我幫你背包包好不好'],
       hurt: ['喔！', '我的筆電！', '便當灑了啦！', '痛痛痛！'],
       revive: ['下課十分鐘⋯夠了', '再來一題！'],
+      sendoff: ['我不是這站下啦！', '我的書包！'],
     },
   },
   pole: {
@@ -143,6 +148,7 @@ export const OFFENDERS: Record<OffenderId, Spec> = {
       beg: ['整根都讓給你', '我幫你擦柱子好不好'],
       hurt: ['欸！', '我的指甲！', '頭髮勾到了！', '好了啦！'],
       revive: ['我⋯扶一下就好', '沒靠到柱子我不甘心'],
+      sendoff: ['柱子！我的柱子！', '外面有柱子嗎？'],
     },
   },
   spreader: {
@@ -159,6 +165,7 @@ export const OFFENDERS: Record<OffenderId, Spec> = {
       beg: ['以後我站著搭', '位子都給你躺'],
       hurt: ['唔！', '我的膝蓋！', '皮帶、皮帶斷了！', '哎呀我的腰！'],
       revive: ['休息夠了', '再開⋯一次腿'],
+      sendoff: ['外面比較寬啦！', '我腳合起來了啦！'],
     },
   },
   shaker: {
@@ -175,6 +182,7 @@ export const OFFENDERS: Record<OffenderId, Spec> = {
       beg: ['褲子我幫你洗', '帳號送你好不好'],
       hurt: ['哇！', '扣血了扣血了', 'Lag 了啦！', '我的腳！'],
       revive: ['復活幣用掉了', '再開一場！'],
+      sendoff: ['斷線了啦啊啊！', '腳不抖了啦！'],
     },
   },
 }

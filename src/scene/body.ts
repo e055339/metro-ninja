@@ -1,5 +1,5 @@
 import { J, JOINTS, type Build, type Joint } from './joints'
-import { CAR, POLES, SEAT_BOXES, isWindow } from './layout'
+import { CAR, PLATFORM, POLES, SEAT_BOXES, isWindow, nearestDoor } from './layout'
 
 export type SurfaceHit = 'pole' | 'window' | 'wall' | 'floor' | 'seat' | 'ceiling'
 
@@ -64,6 +64,8 @@ export class Body {
   readonly v: Float32Array
   muscle = 1
   stick: Stick | null = null
+  /** The doors on the platform side stand open for this one. */
+  exit = false
   private readonly prev: Float32Array
   private readonly lastTarget: Float32Array
   private readonly targetV: Float32Array
@@ -109,6 +111,12 @@ export class Body {
     this.v.fill(0)
     this.muscle = 1
     this.stick = null
+    this.exit = false
+  }
+
+  /** Carried along the car with whatever they are standing or lying on. */
+  drift(dz: number) {
+    for (const list of [this.p, this.prev, this.lastTarget]) for (let n = 2; n < list.length; n += 3) list[n] += dz
   }
 
   settled(): boolean {
@@ -156,7 +164,7 @@ export class Body {
       prev[n] = p[n]
       p[n] += v[n] * H
     }
-    if (!this.stick && m < 0.1) this.catchPole(events)
+    if (!this.stick && m < 0.1 && !this.exit) this.catchPole(events)
     const folded = this.stick?.kind === 'pole'
     for (let it = 0; it < ITERATIONS; it++) {
       for (let i = 0; i < LINKS.length; i++) if (!(folded && LINKS[i].brace)) this.solve(LINKS[i], this.lengths[i])
@@ -283,9 +291,10 @@ export class Body {
       const n = i * 3
       const r = RADIUS[i]
       this.plane(i, 1, 1, r * (limp ? 0.8 : 0.3), 'floor', events)
-      this.plane(i, 1, -1, -(CAR.height - r), 'ceiling', events)
       const wallX = CAR.halfWidth - r * squash
       this.plane(i, 0, 1, -wallX, 'wall', events)
+      if (this.exit && this.leave(i, r, events)) continue
+      this.plane(i, 1, -1, -(CAR.height - r), 'ceiling', events)
       this.plane(i, 0, -1, -wallX, 'wall', events)
       this.plane(i, 2, 1, -(CAR.halfLength - r), 'wall', events)
       this.plane(i, 2, -1, -(CAR.halfLength - r), 'wall', events)
@@ -303,6 +312,26 @@ export class Body {
     }
   }
 
+  /** Lets a joint through an open doorway and no other way. Returns whether it has left the car. */
+  private leave(i: number, r: number, events: BodyEvent[] | null): boolean {
+    const { p, prev } = this
+    const n = i * 3
+    const outer = CAR.halfWidth + CAR.wall + r
+    if (prev[n] >= outer) {
+      this.plane(i, 0, 1, outer, 'wall', null)
+      this.plane(i, 0, -1, -(PLATFORM.back - r), 'wall', events)
+      this.plane(i, 1, -1, -(PLATFORM.height - r), 'ceiling', events)
+      return true
+    }
+    if (p[n] <= CAR.halfWidth - r) return false
+    const door = nearestDoor(p[n + 2])
+    const span = CAR.doorHalf - r * 0.6
+    if (prev[n] <= CAR.halfWidth - r && Math.abs(p[n + 2] - door) > span) return false
+    p[n + 2] = Math.min(door + span, Math.max(door - span, p[n + 2]))
+    p[n + 1] = Math.min(p[n + 1], CAR.doorHeight - r * 0.6)
+    return true
+  }
+
   /** Keeps sign * p[axis] at or above limit. */
   private plane(i: number, axis: number, sign: number, limit: number, type: SurfaceHit, events: BodyEvent[] | null) {
     const n = i * 3 + axis
@@ -316,7 +345,7 @@ export class Body {
   private land(i: number, axis: number, sign: number, surface: SurfaceHit, events: BodyEvent[]) {
     const n = i * 3 + axis
     const incoming = -this.v[n] * sign
-    const type = surface === 'wall' && axis === 0 && isWindow(this.p[i * 3 + 1], this.p[i * 3 + 2]) ? 'window' : surface
+    const type = surface === 'wall' && axis === 0 && !this.exit && isWindow(this.p[i * 3 + 1], this.p[i * 3 + 2]) ? 'window' : surface
     if (incoming > 1.4) {
       this.bounce[n] = sign * incoming * (type === 'floor' ? 0.32 : 0.4)
       if (TORSO.has(i)) this.emit(events, type, i, incoming)

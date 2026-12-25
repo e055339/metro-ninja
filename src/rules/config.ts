@@ -30,6 +30,24 @@ export interface BrawlTuning {
   reviveHpRatio: number
 }
 
+export interface ArrivalTuning {
+  brakeSeconds: number
+  doorSeconds: number
+  /** Seconds after the doors start to move until a kick counts. */
+  readyAt: number
+  /** How long the player may take over it before it happens anyway. */
+  waitSeconds: number
+  /** From the kick until the doors start to shut. */
+  flightSeconds: number
+  /** How long the doors stay open with nobody to kick out. */
+  idleSeconds: number
+  /** Between the doors meeting and the train moving. */
+  settleSeconds: number
+  leaveSeconds: number
+  /** Metres per second gained each second on the way out. */
+  pull: number
+}
+
 export const PATIENCE: PatienceTuning = {
   firstActAt: 3,
   debutGap: 6,
@@ -59,4 +77,16 @@ export const BRAWL: BrawlTuning = {
   clearBonus: 2000,
   reviveAfter: 1.6,
   reviveHpRatio: 0.5,
+}
+
+export const ARRIVAL: ArrivalTuning = {
+  brakeSeconds: 2.6,
+  doorSeconds: 0.75,
+  readyAt: 0.55,
+  waitSeconds: 3,
+  flightSeconds: 1.5,
+  idleSeconds: 3,
+  settleSeconds: 0.35,
+  leaveSeconds: 1.7,
+  pull: 6,
 }

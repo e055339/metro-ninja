@@ -3,7 +3,7 @@ import { J, JOINTS, type Build, type Joint } from './joints'
 
 export type PoseName =
   | 'stand' | 'sit' | 'feetUp' | 'phone' | 'doze' | 'strap' | 'run' | 'cower' | 'beg' | 'duck' | 'brace' | 'taunt'
-  | 'watch' | 'text' | 'call' | 'bag' | 'eat' | 'straps' | 'lean' | 'spread' | 'crossed'
+  | 'watch' | 'text' | 'call' | 'bag' | 'eat' | 'straps' | 'lean' | 'spread' | 'crossed' | 'shove' | 'mock'
 
 type V3 = readonly [number, number, number]
 type Side = 'L' | 'R'
@@ -302,6 +302,28 @@ export function writePose(name: PoseName, t: number, build: Build, out: Float32A
       f.foot('L', 0.15, 0, 0.04)
       f.foot('R', 0.15, 0, -0.02)
       break
+    case 'shove': {
+      // Everyone wants out first: shoulder down, palms on whoever is in front, feet scrabbling.
+      const k = t * 10
+      const heave = Math.max(0, s(t * 5.5))
+      f.torso({ y: -0.07, z: heave * 0.03, lean: 0.2 + heave * 0.12, curl: 0.08, side: s(t * 4.3) * 0.09, twist: s(t * 5.5) * 0.2 })
+      f.hand('L', 0.17, 0.05 + s(k * 0.7) * 0.05, 0.3, [1, -0.7, -0.2])
+      f.hand('R', 0.17, 0.05 - s(k * 0.7) * 0.05, 0.3, [1, -0.7, -0.2])
+      f.foot('L', 0.12, Math.max(0, s(k)) * 0.07, -0.12 + c(k) * 0.08)
+      f.foot('R', 0.12, Math.max(0, -s(k)) * 0.07, -0.12 - c(k) * 0.08)
+      break
+    }
+    case 'mock': {
+      // Thumbs at the temples, fingers waggling, backside going from side to side.
+      const sway = s(t * 7)
+      f.torso({ x: sway * 0.05, y: -0.06, z: -0.03, lean: 0.24, curl: 0.06, side: sway * -0.16, nod: -0.2, hips: sway * 0.12 })
+      const wave = s(t * 15) * 0.025
+      f.hand('L', 0.17, 0.3 + wave, 0.12, [1, -0.3, 0.1])
+      f.hand('R', 0.17, 0.3 - wave, 0.12, [1, -0.3, 0.1])
+      f.foot('L', 0.17, 0, 0.02, [0.4, 0, 1])
+      f.foot('R', 0.17, 0, 0.02, [0.4, 0, 1])
+      break
+    }
   }
 }
 

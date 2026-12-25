@@ -45,6 +45,18 @@ window.toBrawl = (stare = true) => {
   return n / 60
 }
 
+/** Rides, fights nobody and pulls in, with this many of the six already beaten. */
+window.toArrive = (beaten = 6, seat = 'stand', ids) => {
+  board(seat, ids)
+  toBrawl(false)
+  run(1)
+  const b = game.fight.brawl
+  b.fighters.forEach((f, i) => (f.handled = i < beaten))
+  b.time = b.tuning.seconds - 0.01
+  run(0.02)
+  return game.phase
+}
+
 window.film = (steps, cols, before = () => {}) => {
   const src = stage.renderer.domElement
   const w = Math.floor(innerWidth / cols)
@@ -65,7 +77,7 @@ window.film = (steps, cols, before = () => {}) => {
     stage.render(0.01)
     g.drawImage(src, (i % cols) * w, Math.floor(i / cols) * h, w, h)
     const b = game.fight?.brawl
-    const label = game.phase === 'brawl' && b ? `${b.time.toFixed(1)} c${b.combo} hp${b.fighters.map((f) => Math.round(f.hp))}` : game.phase
+    const label = game.phase === 'brawl' && b ? `${b.time.toFixed(1)} c${b.combo} hp${b.fighters.map((f) => Math.round(f.hp))}` : game.sendOff ? `${game.sendOff.a.stage} ${game.sendOff.a.clock.toFixed(2)}` : game.phase
     g.fillStyle = '#fff'
     g.font = '10px sans-serif'
     g.fillText(label, (i % cols) * w + 4, Math.floor(i / cols) * h + 11)

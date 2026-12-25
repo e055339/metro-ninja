@@ -6,7 +6,7 @@ import type { Hud } from './hud'
 import type { Input } from './input'
 import { OFFENDERS, type Offender, type OffenderId, type Seat, type Touch, castFor, createOffender, placesFor } from './offenders'
 import type { Rig } from './rig'
-import { BRAWL, PATIENCE } from './rules/config'
+import { ARRIVAL, BRAWL, PATIENCE } from './rules/config'
 import { type Patience, createPatience, stepPatience } from './rules/patience'
 import type { Car } from './scene/car'
 import type { Fists } from './scene/fists'
@@ -15,6 +15,7 @@ import { J } from './scene/joints'
 import type { Person } from './scene/person'
 import type { Stage } from './scene/stage'
 import { STATIONS } from './scene/textures'
+import { SendOff } from './sendoff'
 
 export interface World {
   stage: Stage
@@ -28,7 +29,7 @@ export interface World {
   people: Record<string, Person>
 }
 
-type Phase = 'title' | 'ride' | 'burst' | 'brawl' | 'over' | 'result'
+type Phase = 'title' | 'ride' | 'burst' | 'brawl' | 'arrive' | 'result'
 
 const VIEW: Record<Seat, { x: number; y: number; z: number }> = {
   stand: { x: -0.5, y: 1.56, z: 2.6 },
@@ -76,6 +77,7 @@ export class Game {
   private time = 0
   private patience: Patience | null = null
   private fight: Fight | null = null
+  private sendOff: SendOff | null = null
   private readonly everyone: Record<OffenderId, Offender>
   /** Those who misbehave this ride, in the order they start. */
   private cast: Offender[] = []
@@ -129,7 +131,7 @@ export class Game {
     fists.hide()
     hud.setRage(0)
     sound.setMusic(false)
-    sound.ride(false)
+    sound.ride(0)
     stage.setMood(1, 0)
     car.setLights(1, 0)
     car.led.set('捷運忍者　忍一時　越想越氣')
@@ -169,6 +171,10 @@ export class Game {
     for (const o of this.cast) o.sitDown(places[o.id], rng)
     for (const b of Object.values(this.bystanders)) b.sitDown()
     this.squeeze = 0
+    this.sendOff = null
+    this.w.car.setStation(null)
+    this.w.car.setDoors(0)
+    this.w.stage.setOutdoors(false)
     this.w.rig.crowd(0, 0, 0, 0)
     this.w.sound.hushNags()
     this.w.hud.clearBubbles()
@@ -200,14 +206,14 @@ export class Game {
     input.setMode('look')
     input.lock()
     sound.setMusic(false)
-    sound.ride(true)
+    sound.ride(1)
     sound.chime()
     sound.announce(`下一站，${this.station}`)
     hud.tip(input.touch ? '拖曳畫面轉頭，盯住沒禮貌的人 1 秒' : '移動滑鼠轉頭，盯住沒禮貌的人 1 秒', 6)
   }
 
   pause() {
-    if (this.paused || !['ride', 'burst', 'brawl'].includes(this.phase)) return
+    if (this.paused || !['ride', 'burst', 'brawl', 'arrive'].includes(this.phase)) return
     const { input, hud, sound } = this.w
     this.paused = true
     const mode = input.mode
@@ -233,7 +239,8 @@ export class Game {
     if (this.paused) return
     this.time += dt
     const { stage, car, rig, sound, fx, hud } = this.w
-    const world = this.phase === 'brawl' || this.phase === 'over' ? dt * (this.fight?.pace(dt) ?? 1) : dt
+    const world = dt * ((this.sendOff ?? this.fight)?.pace(dt) ?? 1)
+    const speed = this.sendOff?.speed ?? 1
     let tremble = 0
     let rage = 0
     if (this.phase === 'ride') {
@@ -244,16 +251,16 @@ export class Game {
       tremble = 1
       this.stepBurst(dt)
     } else if (this.phase === 'brawl') this.stepBrawl(dt, world)
-    else if (this.phase === 'over') this.stepOver(dt, world)
+    else if (this.phase === 'arrive' && this.sendOff!.update(dt, world)) this.result()
     if (this.phase === 'title' || this.phase === 'result') this.idle(dt)
     for (const b of Object.values(this.bystanders)) b.update(world)
     if (this.phase === 'title') rig.yaw += Math.sin(this.time * 0.35) * 0.00035
 
     const sway = Math.sin(this.time * 0.8) * 0.6 + Math.sin(this.time * 2.3) * 0.25
-    car.update(world, 1, sway)
+    car.update(world, speed, sway * speed)
     fx.update(world)
-    rig.apply(dt, tremble, 1)
-    sound.update(dt, this.phase !== 'title' && this.phase !== 'result', this.phase === 'ride' ? rage : 0)
+    rig.apply(dt, tremble, speed)
+    sound.update(dt, this.phase === 'title' || this.phase === 'result' ? 0 : speed, this.phase === 'ride' ? rage : 0)
     hud.place(stage.camera, this.headOf, this.marked(), dt)
   }
 
@@ -363,7 +370,7 @@ export class Game {
     hud.setRage(p.rage / 100)
     hud.setStare(p.stare / p.tuning.stareSeconds, gazed !== null && gazed.acting && !p.ledger.has(gazed.id))
     hud.point(this.outOfSight())
-    sound.ride(true, p.rage > 70 ? (p.rage - 70) / 40 : 0)
+    sound.ride(1, p.rage > 70 ? (p.rage - 70) / 40 : 0)
     return p.rage / 100
   }
 
@@ -425,7 +432,7 @@ export class Game {
     this.shouted = 0
     hud.burst()
     hud.clearBubbles()
-    sound.ride(true, 0.95)
+    sound.ride(1, 0.95)
     sound.hushNags()
     this.w.rig.crowd(0, 0, 0, 0)
     for (const o of this.cast) o.act(false)
@@ -499,54 +506,50 @@ export class Game {
     hud.announce('算帳')
     hud.tip(input.touch ? '狂點或按住畫面出拳，紅鈕踢飛' : '左鍵出拳（可按住），右鍵或空白鍵踢飛', 4)
     sound.whistle()
-    sound.ride(true, 0.5)
+    sound.ride(1, 0.5)
     sound.setMusic(true)
   }
 
   private stepBrawl(dt: number, world: number) {
     const fight = this.fight!
     if (fight.update(dt, world)) {
-      this.phase = 'over'
-      this.clock = 0
-      this.w.hud.announce('到站', 1.2)
-      this.w.sound.setMusic(false)
-      this.w.sound.whistle()
-      this.w.input.setMode('off')
-      this.w.fists.raise(false)
+      this.arrive()
       return
     }
     this.w.hud.setKickReady(fight.brawl.time >= fight.brawl.nextAt.kick)
   }
 
-  private stepOver(dt: number, world: number) {
-    this.clock += dt
-    for (const o of this.cast) {
-      o.person.update(world * 0.5)
-      o.carry(world * 0.5)
-    }
-    this.w.fists.update(dt, 0)
-    if (this.clock > 1.3) this.result()
+  private arrive() {
+    const { sound, stage, car } = this.w
+    this.phase = 'arrive'
+    sound.setMusic(false)
+    stage.setMood(1, 0)
+    stage.setOutdoors(true)
+    car.setLights(1, 0)
+    const handled = new Set(this.fight!.brawl.fighters.filter((f) => f.handled).map((f) => f.id))
+    this.sendOff = new SendOff(this.w, this.cast, handled, this.station, ARRIVAL)
   }
 
   private result() {
-    const { hud, sound, rig, stage, car } = this.w
+    const { hud, sound, rig, input, fists } = this.w
     const { brawl } = this.fight!
     this.phase = 'result'
+    this.fight = null
+    input.setMode('off')
+    fists.raise(false)
     const score = Math.round(brawl.score)
     const isBest = score > this.best
     if (isBest) {
       this.best = score
       saveBest(score)
     }
-    stage.setMood(1, 0)
-    car.setLights(1, 0)
     this.seatEveryone(this.cast.map((o) => o.id))
     this.hand.visible = this.seat === 'stand'
     const v = VIEW[this.seat]
     rig.position.set(v.x, v.y, v.z)
     rig.yaw = FACING + 0.2
     rig.pitch = -0.12
-    sound.ride(true)
+    sound.ride(1)
     sound.chime()
     hud.whiteOut()
     hud.result(

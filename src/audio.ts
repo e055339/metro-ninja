@@ -93,18 +93,18 @@ export class Sound {
     } else void this.ctx.resume()
   }
 
-  /** muffle runs from 0 (clear) to 1 (blood in the ears). */
-  ride(on: boolean, muffle = 0) {
+  /** speed runs from 0 (standing) to 1, muffle from 0 (clear) to 1 (blood in the ears). */
+  ride(speed: number, muffle = 0) {
     if (!this.ctx) return
     const t = this.ctx.currentTime
-    this.ambience.gain.setTargetAtTime(on ? 0.5 : 0, t, 0.4)
+    this.ambience.gain.setTargetAtTime(speed * 0.5, t, speed === 0 || speed === 1 ? 0.4 : 0.1)
     this.ambienceFilter.frequency.setTargetAtTime(6000 * (1 - muffle) ** 2 + 180, t, 0.12)
   }
 
-  update(dt: number, riding: boolean, rage: number) {
+  update(dt: number, speed: number, rage: number) {
     if (!this.ctx) return
-    this.clackIn -= dt
-    if (riding && this.clackIn <= 0) {
+    this.clackIn -= dt * speed
+    if (this.clackIn <= 0) {
       this.clackIn = 1.15
       for (const d of [0, 0.13]) this.burst({ at: d, type: 'bandpass', freq: 210, q: 2, gain: 0.16, decay: 0.07 })
     }
@@ -292,10 +292,10 @@ export class Sound {
   }
 
   /** A cartoon yelp: a sliding buzz through two vowel filters. */
-  yelp(hard: boolean) {
+  yelp(hard: boolean, at = 0) {
     const { ctx } = this
     if (!ctx) return
-    const t = ctx.currentTime
+    const t = ctx.currentTime + at
     const o = ctx.createOscillator()
     o.type = 'sawtooth'
     const base = 190 + Math.random() * 110
@@ -335,6 +335,41 @@ export class Sound {
       this.tone({ at: i * 0.21, from: midi(n), to: midi(n), gain: 0.2, decay: 0.75, wave: 'triangle' })
       this.tone({ at: i * 0.21, from: midi(n + 12), to: midi(n + 12), gain: 0.05, decay: 0.45 })
     }
+  }
+
+  /** Steel on steel, sliding down to a stop. */
+  brake(seconds: number) {
+    const { ctx } = this
+    if (!ctx) return
+    const t = ctx.currentTime
+    for (const [freq, gain] of [[1480, 0.05], [2230, 0.028], [3390, 0.014]]) {
+      const o = ctx.createOscillator()
+      const g = ctx.createGain()
+      o.type = 'triangle'
+      o.frequency.setValueAtTime(freq, t)
+      o.frequency.exponentialRampToValueAtTime(freq * 0.62, t + seconds)
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(gain, t + seconds * 0.45)
+      g.gain.linearRampToValueAtTime(gain * 0.7, t + seconds * 0.9)
+      g.gain.linearRampToValueAtTime(0, t + seconds)
+      o.connect(g).connect(this.master)
+      o.start(t)
+      o.stop(t + seconds + 0.05)
+    }
+    this.burst({ at: seconds, type: 'bandpass', freq: 2600, to: 700, q: 0.6, gain: 0.3, decay: 0.55 })
+  }
+
+  /** Air, a rumble along the rail, and the thump at the end of it. */
+  doors(seconds: number) {
+    this.burst({ type: 'highpass', freq: 3400, q: 0.6, gain: 0.26, decay: 0.3 })
+    this.burst({ at: 0.05, type: 'lowpass', freq: 380, q: 1, gain: 0.55, decay: seconds })
+    this.tone({ at: seconds, from: 120, to: 55, gain: 0.55, decay: 0.12 })
+    this.burst({ at: seconds, type: 'bandpass', freq: 900, q: 1, gain: 0.4, decay: 0.05 })
+  }
+
+  /** The doors are about to shut. */
+  warning() {
+    for (let i = 0; i < 6; i++) this.tone({ at: i * 0.15, from: midi(i % 2 ? 81 : 85), to: midi(i % 2 ? 81 : 85), gain: 0.13, decay: 0.13, wave: 'triangle' })
   }
 
   fanfare() {

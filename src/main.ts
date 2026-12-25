@@ -47,10 +47,14 @@ async function start(canvas: HTMLCanvasElement, hud: Hud, sound: Sound, onGame: 
   }
   addEventListener('resize', fit)
   fit()
-  // Everything the fight needs is drawn once now, so the first punch does not stutter.
+  // Everything the fight and the platform need is drawn once now, so neither the first punch nor the last stop stutters.
   fists.group.visible = true
+  car.setStation(0)
   await stage.renderer.compileAsync(stage.scene, stage.camera)
+  stage.render(0)
   fists.group.visible = false
+  car.setStation(null)
+  stage.render(0)
 
   let last = performance.now()
   const frame = (now: number) => {

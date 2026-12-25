@@ -6,6 +6,8 @@ export const CAR = {
   doors: [-5.2, 0, 5.2],
   doorHalf: 0.7,
   doorHeight: 1.92,
+  /** How thick the wall is in the doorway. */
+  wall: 0.1,
   windowBottom: 0.86,
   windowTop: 1.72,
   seatDepth: 0.5,
@@ -14,6 +16,12 @@ export const CAR = {
   /** Height of the wrist of someone holding a strap. */
   strapWrist: 1.585,
 } as const
+
+/** The station platform as the car sees it once stopped. Its floor is level with the car's. */
+export const PLATFORM = { back: 6.2, height: 2.95, from: -11, to: 19 } as const
+
+/** Metres of tunnel a second at full speed. */
+export const CRUISE = 17
 
 export interface Span {
   from: number
@@ -61,6 +69,9 @@ export const seatZ = (bench: number, seat: number) => {
   const b = BENCHES[bench]
   return b.from + ((seat + 0.5) * (b.to - b.from)) / b.seats
 }
+
+export const nearestDoor = (z: number) =>
+  CAR.doors.reduce((best, d) => (Math.abs(z - d) < Math.abs(z - best) ? d : best))
 
 export function isWindow(y: number, z: number): boolean {
   if (y < CAR.windowBottom - 0.1 || y > CAR.windowTop + 0.1) return false

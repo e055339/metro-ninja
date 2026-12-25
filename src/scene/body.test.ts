@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { SURGE, bootOut, jam } from '../rules/arrival'
 import { Body, type BodyEvent } from './body'
 import { J, JOINTS, averageBuild } from './joints'
-import { CAR } from './layout'
+import { CAR, PLATFORM } from './layout'
 
 function standing(x = 0, z = 0) {
   const target = averageBuild()
@@ -103,5 +104,29 @@ describe('body', () => {
     body.launch(3, 2, 4)
     simulate(body, target, 4)
     expect(body.settled()).toBe(true)
+  })
+
+  it('sends all six out through the open door and onto the platform, whoever stands where', () => {
+    let seed = 1
+    const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let round = 0; round < 25; round++)
+      for (const { x, z, front } of jam(6)) {
+        const { body, target } = standing(x + SURGE, z)
+        body.exit = true
+        body.launch(...bootOut(x + SURGE, z, front, CAR.doorHalf - 0.26, rng))
+        for (let t = 0; t < 1.5; t += 1 / 60) body.step(1 / 60, target)
+        for (let i = 0; i < JOINTS; i++) {
+          expect(body.p[i * 3]).toBeGreaterThan(CAR.halfWidth + CAR.wall)
+          expect(body.p[i * 3]).toBeLessThan(PLATFORM.back)
+          expect(body.p[i * 3 + 1]).toBeGreaterThanOrEqual(0)
+        }
+      }
+  })
+
+  it('keeps someone in when they fly at the wall beside the open door', () => {
+    const { body, target } = standing(0.6, 1.8)
+    body.exit = true
+    body.launch(9, 2, 0)
+    simulate(body, target, 2)
   })
 })
