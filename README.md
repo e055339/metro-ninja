@@ -2,7 +2,7 @@
 
 乖乖搭捷運，總有人不乖。瞪他、記帳、忍到爆發，然後一次算清。
 
-**直接玩：** https://e055339.github.io/metro-ninja/
+**直接玩：** https://metro-ninja.github.io/
 
 ![標題畫面：車廂裡六個失禮的乘客](docs/preview/03-title.jpg)
 
